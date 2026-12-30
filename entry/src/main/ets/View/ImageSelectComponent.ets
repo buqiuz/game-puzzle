@@ -12,30 +12,25 @@ export struct ImageSelectComponent{
   private ImageModel: ImageModel = new ImageModel(getContext(this));
 
   async aboutToAppear() {
-    this.imgData = await this.ImageModel.getAllImg();
+    this.imgData = (await this.ImageModel.getAllImg()).slice(0, 9);
   }
 
   build() {
     Column({ space: 5 }) {
       Grid() {
         ForEach(this.imgData, (item:photoAccessHelper.PhotoAsset,index:number) => {
-          if (index<9){
-            GridItem() {
-              Image(item.uri)
-                .onClick(async ()=>{
-
-                  if (!this.isGameStart){
-                    if (this.numArray.length) {
-                      this.numArray=[]
-                    }
-                    this.numArray=await this.ImageModel.splitPic(index,this.templateIndex+2)
+          GridItem() {
+            Image(item.uri)
+              .onClick(async () => {
+                if (!this.isGameStart) {
+                  if (this.numArray.length) {
+                    this.numArray = []
                   }
-
-                })
-            }
-            .margin({right:10})
+                  this.numArray = await this.ImageModel.splitPic(index, this.templateIndex + 2)
+                }
+              })
           }
-
+          .margin({right:10})
         })
       }
       .width('90%')

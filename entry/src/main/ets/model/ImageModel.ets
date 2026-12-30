@@ -79,12 +79,21 @@ export default class ImageModel {
     let photoSelectResult: photoAccessHelper.PhotoSelectResult = await photoPicker.select(PhotoSelectOptions);
     this.albumPath = photoSelectResult.photoUris[0];
 
-    // 读取图片为buffer
-    const file = fileIo.openSync(this.albumPath, fileIo.OpenMode.READ_ONLY);
+    const file: fileIo.File = await fileIo.open(this.albumPath, fileIo.OpenMode.READ_ONLY);
+    try {
+      const imageSource: image.ImageSource = image.createImageSource(file.fd);
+      try {
+        return await this.decodeAlbumPicture(imageSource, splitCount);
+      } finally {
+        await imageSource.release();
+      }
+    } finally {
+      await fileIo.close(file);
+    }
+  }
 
+  private async decodeAlbumPicture(imageSource: image.ImageSource, splitCount: number): Promise<PictureItem[]> {
     let imagePixelMap: PictureItem[] = [];
-    let fd: number = file.fd;
-    let imageSource = image.createImageSource(fd);
     let imageInfo = await imageSource.getImageInfo();
     Logger.info(TAG, `sizeImg createImageSource ${JSON.stringify(imageSource)}`);
     let height = imageInfo.size.height / splitCount;
