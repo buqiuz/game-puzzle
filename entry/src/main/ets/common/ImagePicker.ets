@@ -16,21 +16,43 @@
 import { photoAccessHelper } from '@kit.MediaLibraryKit';
 import { CommonConstants as Common } from './CommonConstants';
 
+// 每次打开弹窗时使用一份固定的照片列表，弹窗内只改变选中项。
+class PhotoDataSource implements IDataSource {
+  private photos: photoAccessHelper.PhotoAsset[];
+
+  constructor(photos: photoAccessHelper.PhotoAsset[]) {
+    this.photos = photos;
+  }
+
+  totalCount(): number {
+    return this.photos.length;
+  }
+
+  getData(index: number): photoAccessHelper.PhotoAsset {
+    return this.photos[index];
+  }
+
+  registerDataChangeListener(listener: DataChangeListener): void {}
+  unregisterDataChangeListener(listener: DataChangeListener): void {}
+}
+
 @CustomDialog
 export default struct ImagePicker {
   @Link index: number ;
   @State selected: number = Common.ZERO;
   private imagesData: Array<photoAccessHelper.PhotoAsset> = [];
+  private dataSource: PhotoDataSource = new PhotoDataSource([]);
   public controller: CustomDialogController;
 
   aboutToAppear() {
+    this.dataSource = new PhotoDataSource(this.imagesData);
     this.selected = this.index;
   }
 
   build() {
     Column() {
       List({ space: Common.LIST_SPACE }) {
-        ForEach(this.imagesData, (item: photoAccessHelper.PhotoAsset, index) => {
+        LazyForEach(this.dataSource, (item: photoAccessHelper.PhotoAsset, index: number) => {
           ListItem() {
             Stack({ alignContent: Alignment.TopEnd }) {
               Image(item.uri)
@@ -50,7 +72,7 @@ export default struct ImagePicker {
                 })
             }
           }
-        }, (item: photoAccessHelper.PhotoAsset) => JSON.stringify(item))
+        }, (item: photoAccessHelper.PhotoAsset) => item.uri)
       }
       .width(Common.LIST_WIDTH)
       .height($r('app.float.list_height'))
